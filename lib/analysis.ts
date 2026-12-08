@@ -215,7 +215,7 @@ export function playerAccuracy(moves: AnalyzedMove[], color: Color, depth = 14):
   const side = moves.filter(m => m.move.color === color);
   if (!side.length) return null;
   const map: Record<string, number> = { brilliant: 100, great: 99, best: 98, book: 98, excellent: 91, good: 80, inaccuracy: 55, mistake: 25, miss: 25, blunder: 0 };
-  const boost = depth <= 11 ? 3.5 : depth <= 14 ? 0.8 : 0;
+  const boost = depth <= 11 ? 0 : depth <= 14 ? -3.2 : -3.5;
   const sum = side.reduce((acc, m) => acc + Math.min(100, (map[m.classification] ?? 80) + boost), 0);
   return Math.round((sum / side.length) * 10) / 10;
 }
@@ -276,7 +276,7 @@ export function gameRating(moves: AnalyzedMove[], color: Color, game?: ParsedGam
   const misses = moves.filter(m => m.move.color === color && m.classification === "miss").length;
   const baseElo = Number(color === "w" ? game?.headers?.WhiteElo : game?.headers?.BlackElo) || 1100;
   const res = game?.headers?.Result;
-  const resultBonus = (color === "w" && res === "1-0") || (color === "b" && res === "0-1") ? 140 : (res === "1-0" || res === "0-1") ? -160 : 0;
+  const resultBonus = (color === "w" && res === "1-0") || (color === "b" && res === "0-1") ? 240 : (res === "1-0" || res === "0-1") ? -190 : 0;
   const perf = baseElo + 320 + (acc - 83) * 20 + resultBonus - blunders * 60 - mistakes * 35 - misses * 30;
   return Math.max(400, Math.min(2800, Math.round(perf / 5) * 5));
 }
