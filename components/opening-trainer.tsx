@@ -83,7 +83,7 @@ export function OpeningTrainer() {
   const targets = useMemo(() => (selected ? game.moves({ square: selected, verbose: true }).map((m) => m.to) : []), [game, selected])
 
   function stopEngine() {
-    if (engineRef.current) { engineRef.current.destroy(); engineRef.current = null }
+    if (engineRef.current) { engineRef.current.terminate(); engineRef.current = null }
     setBotThinking(false)
   }
   useEffect(() => () => stopEngine(), [])
@@ -110,27 +110,44 @@ export function OpeningTrainer() {
     setBotThinking(true)
     ;(async () => {
       try {
-        if (!engineRef.current) engineRef.current = await Engine.create()
+        if (!engineRef.current) {
+          const eng = new Engine()
+          await eng.init(1)
+          engineRef.current = eng
+        }
         const ev = await engineRef.current.evaluate(current.fen(), 11)
         if (cancelled) return
-        if (ev.best && ev.best.length >= 4) {
+        const best = ev.best
+        if (best && best.length >= 4) {
           const nextGame = new Chess(current.fen())
-          const move = nextGame.move({ from: ev.best.slice(0, 2) as Square, to: ev.best.slice(2, 4) as Square, promotion: (ev.best[4] as "q" | "r" | "b" | "n") || "q" })
+          const move = nextGame.move({
+            from: best.slice(0, 2) as Square,
+            to: best.slice(2, 4) as Square,
+            promotion: (best[4] as "q" | "r" | "b" | "n") || "q",
+          })
           if (move) {
             setSparHistory((h) => [...h, current.fen()])
             setSparFen(nextGame.fen())
-            setFeedback(nextGame.isGameOver() ? { kind: "info", text: nextGame.isCheckmate() ? "Мат! Партия завершена." : "Ничья!" } : { kind: "info", text: `Движок ответил ${move.san}. Ваш ход!` })
+            setFeedback(
+              nextGame.isGameOver()
+                ? { kind: "info", text: nextGame.isCheckmate() ? "Мат! Партия завершена." : "Ничья!" }
+                : { kind: "info", text: `Движок ответил ${move.san}. Ваш ход!` }
+            )
           }
         }
-      } catch {
-        if (!cancelled) setFeedback({ kind: "wrong", text: "Не удалось запустить движок в этом браузере. Попробуйте обновить страницу или использовать режим Изучение/Тренировка. Попробуйте ещё раз." })
+      } catch (err: any) {
+        if (!cancelled) {
+          setFeedback({
+            kind: "wrong",
+            text: `Ошибка движка: ${err?.message || "не удалось выполнить ход"}. Попробуйте нажать «Отменить» или «К теории».`,
+          })
+        }
       } finally {
         if (!cancelled) setBotThinking(false)
       }
     })()
     return () => { cancelled = true }
   }, [mode, sparFen, opening.side])
-
   useEffect(() => {
     if (mode !== "practice" || finished || isUserPly(ply)) return
     const timer = setTimeout(() => {
