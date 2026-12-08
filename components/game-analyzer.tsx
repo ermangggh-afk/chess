@@ -110,6 +110,7 @@ export function GameAnalyzer() {
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [review, setReview] = useState<Review | null>(null)
+  const pushedReviewHistoryRef = useRef(false)
   const [ply, setPly] = useState(0)
   const [orientation, setOrientation] = useState<Color>('w')
   const [depth, setDepth] = useState<number>(14)
@@ -276,6 +277,30 @@ const builtMoves=classifyGame(game,evals,bookLen);const revObj:Review={game,eval
     if (['best', 'great', 'brilliant', 'book'].includes(current.classification)) return []
     return [{ from: current.bestUci.slice(0, 2) as never, to: current.bestUci.slice(2, 4) as never, color: '#96bc4b' }]
   }, [current])
+
+  useEffect(() => {
+    if (!review) {
+      pushedReviewHistoryRef.current = false;
+      return;
+    }
+    if (!pushedReviewHistoryRef.current && typeof window !== "undefined") {
+      try {
+        window.history.pushState({ analyzerReview: true }, "");
+        pushedReviewHistoryRef.current = true;
+      } catch {}
+    }
+    const onPopState = () => {
+      setReview(null);
+      setVsBot(false);
+      setBotFen(null);
+      setAutoPlay(false);
+      setRetryMode(false);
+      setVariation(null);
+      pushedReviewHistoryRef.current = false;
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [review]);
 
   if (!review) {
     return (
@@ -513,7 +538,7 @@ const mistPlies=moves.map((m,i)=>({m,p:i+1})).filter(({m})=>m.move.color===orien
         <Button
           variant="ghost"
           onClick={() => {
-            setReview(null)
+            setReview(null); setVsBot(false); setBotFen(null); setAutoPlay(false); setRetryMode(false); setVariation(null); pushedReviewHistoryRef.current = false
             setPly(0)
           }}
         >
