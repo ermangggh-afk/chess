@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-plex-sans), 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), 'IBM Plex Mono', ui-monospace, monospace;
+  --color-square-light: var(--square-light);
+  --color-square-dark: var(--square-dark);
+  --color-board-frame: var(--board-frame);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+/* Palette: tournament vinyl board — deep ink, felt green, buff, clock amber */
+:root {
+  color-scheme: dark;
+  --background: #111613;
+  --foreground: #ece9d8;
+  --card: #18201b;
+  --card-foreground: #ece9d8;
+  --popover: #18201b;
+  --popover-foreground: #ece9d8;
+  --primary: #6e9450;
+  --primary-foreground: #111613;
+  --secondary: #222c25;
+  --secondary-foreground: #ece9d8;
+  --muted: #222c25;
+  --muted-foreground: #a3a796;
+  --accent: #e2a43b;
+  --accent-foreground: #111613;
+  --destructive: #d0573f;
+  --border: #2b362e;
+  --input: #2b362e;
+  --ring: #e2a43b;
+  --radius: 0.5rem;
+
+  --square-light: #e6e2c8;
+  --square-dark: #6e9450;
+  --board-frame: #111613;
+
+  --cls-brilliant: #26c2a3;
+  --cls-great: #5c8bb0;
+  --cls-best: #96bc4b;
+  --cls-excellent: #7fae5a;
+  --cls-good: #a8b08a;
+  --cls-book: #a88865;
+  --cls-inaccuracy: #f7c631;
+  --cls-mistake: #e58f2a;
+  --cls-miss: #ff7769;
+  --cls-blunder: #ca3431;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}
+
+.piece-white {
+  color: var(--foreground);
+  -webkit-text-stroke: 1.5px var(--background);
+  paint-order: stroke fill;
+  font-family: var(--font-pieces), 'Segoe UI Symbol', 'DejaVu Sans', sans-serif;
+  filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.35));
+}
+
+.piece-black {
+  color: var(--background);
+  -webkit-text-stroke: 0.5px var(--foreground);
+  paint-order: stroke fill;
+  font-family: var(--font-pieces), 'Segoe UI Symbol', 'DejaVu Sans', sans-serif;
+  filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.35));
+}
