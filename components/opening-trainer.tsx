@@ -123,7 +123,7 @@ export function OpeningTrainer() {
           }
         }
       } catch {
-        if (!cancelled) setFeedback({ kind: "wrong", text: "Ошибка движка. Попробуйте ещё раз." })
+        if (!cancelled) setFeedback({ kind: "wrong", text: "Не удалось запустить движок в этом браузере. Попробуйте обновить страницу или использовать режим Изучение/Тренировка. Попробуйте ещё раз." })
       } finally {
         if (!cancelled) setBotThinking(false)
       }
