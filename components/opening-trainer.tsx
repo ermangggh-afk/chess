@@ -113,9 +113,9 @@ export function OpeningTrainer() {
         if (!engineRef.current) engineRef.current = await Engine.create()
         const ev = await engineRef.current.evaluate(current.fen(), 11)
         if (cancelled) return
-        if (ev.bestMove && ev.bestMove.length >= 4) {
+        if (ev.best && ev.best.length >= 4) {
           const nextGame = new Chess(current.fen())
-          const move = nextGame.move({ from: ev.bestMove.slice(0, 2) as Square, to: ev.bestMove.slice(2, 4) as Square, promotion: (ev.bestMove[4] as "q" | "r" | "b" | "n") || "q" })
+          const move = nextGame.move({ from: ev.best.slice(0, 2) as Square, to: ev.best.slice(2, 4) as Square, promotion: (ev.best[4] as "q" | "r" | "b" | "n") || "q" })
           if (move) {
             setSparHistory((h) => [...h, current.fen()])
             setSparFen(nextGame.fen())
