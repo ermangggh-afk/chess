@@ -278,5 +278,5 @@ export function gameRating(moves: AnalyzedMove[], color: Color, game?: ParsedGam
   const res = game?.headers?.Result;
   const resultBonus = (color === "w" && res === "1-0") || (color === "b" && res === "0-1") ? 240 : (res === "1-0" || res === "0-1") ? -190 : 0;
   const perf = baseElo + 320 + (acc - 83) * 20 + resultBonus - blunders * 60 - mistakes * 35 - misses * 30;
-  return Math.max(400, Math.min(2800, Math.round(perf / 5) * 5));
+  return Math.max(400, Math.min(3800, Math.round(perf / 5) * 5));
 }
