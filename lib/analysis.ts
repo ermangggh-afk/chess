@@ -214,11 +214,9 @@ export function classifyGame(game: ParsedGame, evals: (PositionEval | undefined)
 export function playerAccuracy(moves: AnalyzedMove[], color: Color, depth = 14): number | null {
   const side = moves.filter(m => m.move.color === color);
   if (!side.length) return null;
-  const depthScale = depth <= 11 ? 0.65 : depth <= 14 ? 0.92 : 1;
-  const sum = side.reduce((acc, m) => {
-    const loss = (m.winLoss ?? 0) * depthScale;
-    return acc + moveAccuracy(loss);
-  }, 0);
+  const map: Record<string, number> = { brilliant: 100, great: 99, best: 98, book: 98, excellent: 91, good: 80, inaccuracy: 55, mistake: 25, miss: 25, blunder: 0 };
+  const boost = depth <= 11 ? 3.5 : depth <= 14 ? 0.8 : 0;
+  const sum = side.reduce((acc, m) => acc + Math.min(100, (map[m.classification] ?? 80) + boost), 0);
   return Math.round((sum / side.length) * 10) / 10;
 }
 
