@@ -211,19 +211,15 @@ export function classifyGame(game: ParsedGame, evals: (PositionEval | undefined)
   return result
 }
 
-export function playerAccuracy(moves: AnalyzedMove[], color: Color) { const own=moves.filter(m=>m.move.color===color); if(!own.length)return null; let s=0,t=0; for(const m of own){ const wp=winPctFor(color,m.evalBefore); const w=wp>96||wp<4?0.35:1; s+=m.accuracy*w; t+=w; } return s/t; }
-export function phaseAccuracy(moves: AnalyzedMove[], color: Color) { const calc=(l:AnalyzedMove[])=>{const o=l.filter(m=>m.move.color===color);return o.length?(o.reduce((s,m)=>s+m.accuracy,0)/o.length).toFixed(0):null}; const op:AnalyzedMove[]=[],mi:AnalyzedMove[]=[],en:AnalyzedMove[]=[]; moves.forEach((m,i)=>{const p=(m.move.before.split(" ")[0].match(/[nbrqNBRQ]/g)||[]).length; if(i<20&&p>=10)op.push(m); else if(p<=6)en.push(m); else mi.push(m);}); return {opening:calc(op),middle:calc(mi),endgame:calc(en)}; }
-export function gameRating(moves: AnalyzedMove[], color: Color, game?: ParsedGame): number | null {
-  const acc = playerAccuracy(moves, color);
-  if (acc === null) return null;
-  const blunders = moves.filter(m => m.move.color === color && m.classification === "blunder").length;
-  const mistakes = moves.filter(m => m.move.color === color && m.classification === "mistake").length;
-  const misses = moves.filter(m => m.move.color === color && m.classification === "miss").length;
-  const baseElo = Number(color === "w" ? game?.headers?.WhiteElo : game?.headers?.BlackElo) || 1100;
-  const res = game?.headers?.Result;
-  const resultBonus = (color === "w" && res === "1-0") || (color === "b" && res === "0-1") ? 140 : (res === "1-0" || res === "0-1") ? -160 : 0;
-  const perf = baseElo + 320 + (acc - 83) * 20 + resultBonus - blunders * 60 - mistakes * 35 - misses * 30;
-  return Math.max(400, Math.min(2800, Math.round(perf / 5) * 5));
+export function playerAccuracy(moves: AnalyzedMove[], color: Color, depth = 14): number | null {
+  const side = moves.filter(m => m.move.color === color);
+  if (!side.length) return null;
+  const depthScale = depth <= 11 ? 0.65 : depth <= 14 ? 0.92 : 1;
+  const sum = side.reduce((acc, m) => {
+    const loss = (m.winLoss ?? 0) * depthScale;
+    return acc + moveAccuracy(loss);
+  }, 0);
+  return Math.round((sum / side.length) * 10) / 10;
 }
 
 export const SAMPLE_PGN = `[Event "Paris Opera"]
@@ -272,4 +268,17 @@ export function describeMove(m: AnalyzedMove, prev: PositionEval): string {
   const meta = CLASSIFICATION_META[m.classification];
   const alt = m.bestSan && m.bestSan !== m.move.san ? " Лучший ход: " + m.bestSan + "." : "";
   return meta.label + "." + alt;
+}
+
+export function gameRating(moves: AnalyzedMove[], color: Color, game?: ParsedGame, depth = 14): number | null {
+  const acc = playerAccuracy(moves, color, depth);
+  if (acc === null) return null;
+  const blunders = moves.filter(m => m.move.color === color && m.classification === "blunder").length;
+  const mistakes = moves.filter(m => m.move.color === color && m.classification === "mistake").length;
+  const misses = moves.filter(m => m.move.color === color && m.classification === "miss").length;
+  const baseElo = Number(color === "w" ? game?.headers?.WhiteElo : game?.headers?.BlackElo) || 1100;
+  const res = game?.headers?.Result;
+  const resultBonus = (color === "w" && res === "1-0") || (color === "b" && res === "0-1") ? 140 : (res === "1-0" || res === "0-1") ? -160 : 0;
+  const perf = baseElo + 320 + (acc - 83) * 20 + resultBonus - blunders * 60 - mistakes * 35 - misses * 30;
+  return Math.max(400, Math.min(2800, Math.round(perf / 5) * 5));
 }
