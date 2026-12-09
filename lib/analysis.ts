@@ -175,7 +175,7 @@ export function classifyGame(game: ParsedGame, evals: (PositionEval | undefined)
       }
     } else if (drop < 2) {
       classification = 'excellent'
-    } else if (drop < 5) {
+    } else if (drop < 3.5) {
       classification = 'good'
     } else if (drop < 10) {
       classification = 'inaccuracy'
