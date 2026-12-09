@@ -6,6 +6,7 @@ import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, FlipVertical2, Bo
 import { Button } from '@/components/ui/button'
 import { ChessBoard, type BoardArrow } from '@/components/chess-board'
 import { Engine } from '@/lib/engine'
+import { openings } from '@/lib/openings'
 import {
   CLASSIFICATION_META,
   CLASSIFICATION_ORDER,
@@ -24,9 +25,9 @@ import {
 import { cn } from '@/lib/utils'
 
 const DEPTHS = [
-  [10, 'Быстро'],
-  [14, 'Точно'],
-  [18, 'Максимум'],
+  [10, 'Быстро · ~5 сек'],
+  [14, 'Точно · ~15 сек'],
+  [18, 'Максимум · ~40 сек'],
 ] as const
 const GLYPH: Record<Classification, string> = {
   brilliant: '!!',
@@ -104,7 +105,7 @@ function EvalGraph({ evals, moves, ply, onSelect }: { evals: PositionEval[]; mov
   )
 }
 
-export function GameAnalyzer() {
+export function GameAnalyzer({ onTrainOpening }: { onTrainOpening?: (openingId: string) => void } = {}) {
   const [pgn, setPgn] = useState('')
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -333,22 +334,27 @@ const builtMoves=classifyGame(game,evals,bookLen);const revObj:Review={game,eval
           className="w-full rounded-lg border border-border bg-card p-3 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <div role="radiogroup" aria-label="Глубина анализа" className="grid grid-cols-3 gap-1 rounded-lg bg-secondary p-1">
-          {DEPTHS.map(([d, label]) => (
-            <button
-              key={d}
-              type="button"
-              role="radio"
-              aria-checked={depth === d}
-              disabled={busy}
-              onClick={() => setDepth(d)}
-              className={cn(
-                'rounded-md px-2 py-2 text-xs font-medium',
-                depth === d ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
-              )}
-            >
-              {label} · {d}
-            </button>
-          ))}
+          {DEPTHS.map(([d, label]) => {
+            const [title, est] = label.split(" · ");
+            return (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={depth === d}
+                onClick={() => setDepth(d)}
+                className={cn(
+                  "flex flex-col items-center justify-center rounded-md px-2 py-2 text-xs font-medium transition-colors",
+                  depth === d ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span>{title}</span>
+                <span className={cn("mt-0.5 font-mono text-[10px]", depth === d ? "text-primary-foreground/85" : "text-muted-foreground/80")}>
+                  глубина {d} · {est}
+                </span>
+              </button>
+            );
+          })}
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
         {busy ? (
@@ -356,7 +362,19 @@ const builtMoves=classifyGame(game,evals,bookLen);const revObj:Review={game,eval
             <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
               <div className="h-full bg-primary transition-all" style={{ width: `${progress * 100}%` }} />
             </div>
-            <p className="font-mono text-xs text-muted-foreground">Анализ… {Math.round(progress * 100)}%</p>
+            {(() => {
+              const pct = Math.round(progress * 100);
+              const totalPlies = Math.max(1, parsePgn(pgn)?.moves.length ?? 0);
+              const donePlies = Math.min(totalPlies, Math.round(progress * totalPlies));
+              const baseSec = depth <= 10 ? 5 : depth <= 14 ? 15 : 40;
+              const estLeft = Math.max(1, Math.round(baseSec * (1 - progress)));
+              return (
+                <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
+                  <span>Анализ (глубина {depth}): {pct}%{totalPlies > 0 ? ` · ход ${donePlies}/${totalPlies}` : ""}</span>
+                  <span>~{estLeft} сек</span>
+                </div>
+              );
+            })()}
             <Button variant="secondary" className="h-12" onClick={cancel}>
               <X /> Отмена
             </Button>
@@ -401,7 +419,53 @@ const mistPlies=moves.map((m,i)=>({m,p:i+1})).filter(({m})=>m.move.color===orien
   return (
     <div className="flex flex-col gap-4 pb-28 lg:flex-row lg:items-start">
       <section className="flex w-full flex-col gap-2 lg:max-w-[min(560px,calc(100vh-10rem))]">
-        {openingName&&<div className="truncate rounded bg-secondary/70 px-2.5 py-1 text-xs text-muted-foreground">{eco?<span className="mr-1.5 font-mono font-semibold text-accent">{eco}</span>:null}{openingName}</div>}
+        {(() => {
+          const firstNonBookIdx = moves.findIndex((m) => m.classification !== "book");
+          const departureMoveNum = firstNonBookIdx >= 0 ? Math.floor(firstNonBookIdx / 2) + 1 : null;
+          const departureSide = firstNonBookIdx >= 0 ? (firstNonBookIdx % 2 === 0 ? "белые" : "чёрные") : null;
+          let matchedOpening = openings.find((op) => {
+            if (eco && op.eco === eco) return true;
+            if (openingName && op.name.toLowerCase().includes(openingName.toLowerCase().split(":")[0].trim())) return true;
+            return false;
+          });
+          if (!matchedOpening) {
+            let bestScore = 0;
+            for (const op of openings) {
+              let k = 0;
+              while (k < op.moves.length && k < moves.length && op.moves[k].san === moves[k].move.san) k++;
+              if (k > bestScore) {
+                bestScore = k;
+                matchedOpening = op;
+              }
+            }
+          }
+          const displayOpening = openingName || matchedOpening?.name;
+          if (!displayOpening && !matchedOpening) return null;
+          return (
+            <div className="flex flex-col gap-2 rounded-lg border border-border bg-secondary/60 p-2.5 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 leading-relaxed text-foreground">
+                  {eco ? <span className="mr-1.5 font-mono font-semibold text-accent">{eco}</span> : null}
+                  <span>
+                    Вы сыграли <strong className="font-semibold">{displayOpening}</strong>
+                    {departureMoveNum
+                      ? ` и на ${departureMoveNum}-м ходу (${departureSide}) отошли от теории.`
+                      : " — вся партия прошла по теории."}
+                  </span>
+                </div>
+              </div>
+              {matchedOpening && onTrainOpening && (
+                <button
+                  type="button"
+                  onClick={() => onTrainOpening(matchedOpening!.id)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                  Потренировать этот дебют ({matchedOpening.name})
+                </button>
+              )}
+            </div>
+          );
+        })()}
 <div className="flex items-center justify-between text-xs">
           <span className="truncate font-medium">
             <span className="truncate"><span className="text-foreground font-medium">♔ Белые: {game.headers.White ?? 'Белые'}</span> <span className="text-muted-foreground">·</span> <span className="text-foreground font-medium">♚ Чёрные: {game.headers.Black ?? 'Чёрные'}</span></span>

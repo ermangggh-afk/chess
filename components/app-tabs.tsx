@@ -12,6 +12,15 @@ const TABS = [
 
 export function AppTabs() {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('analysis')
+  const [trainOpeningId, setTrainOpeningId] = useState<string | null>(null)
+  const [trainNonce, setTrainNonce] = useState(0)
+
+  const handleTrainOpening = (id: string) => {
+    setTrainOpeningId(id)
+    setTrainNonce((n) => n + 1)
+    setTab('openings')
+  }
+
   return (
     <>
       <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1 md:max-w-sm">
@@ -31,7 +40,11 @@ export function AppTabs() {
           </button>
         ))}
       </div>
-      {tab === 'analysis' ? <GameAnalyzer /> : <OpeningTrainer />}
+      {tab === 'analysis' ? (
+        <GameAnalyzer onTrainOpening={handleTrainOpening} />
+      ) : (
+        <OpeningTrainer key={trainNonce} initialOpeningId={trainOpeningId ?? undefined} initialMode={trainOpeningId ? "practice" : undefined} />
+      )}
     </>
   )
 }

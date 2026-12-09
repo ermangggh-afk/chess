@@ -19,9 +19,9 @@ function buildGame(opening: Opening, ply: number) {
   return game
 }
 
-export function OpeningTrainer() {
-  const [openingId, setOpeningId] = useState(openings[0].id)
-  const [mode, setMode] = useState<Mode>("learn")
+export function OpeningTrainer({ initialOpeningId, initialMode }: { initialOpeningId?: string; initialMode?: Mode } = {}) {
+  const [openingId, setOpeningId] = useState(() => initialOpeningId && openings.some(o => o.id === initialOpeningId) ? initialOpeningId : openings[0].id)
+  const [mode, setMode] = useState<Mode>(initialMode ?? "learn")
   const [ply, setPly] = useState(0)
   const [selected, setSelected] = useState<Square | null>(null)
   const [hint, setHint] = useState<Square[]>([])
