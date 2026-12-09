@@ -468,7 +468,7 @@ const mistPlies=moves.map((m,i)=>({m,p:i+1})).filter(({m})=>m.move.color===orien
         })()}
 <div className="flex items-center justify-between text-xs">
           <span className="truncate font-medium">
-            <span className="truncate"><span className="text-foreground font-medium">♔ Белые: {game.headers.White ?? 'Белые'}</span> <span className="text-muted-foreground">·</span> <span className="text-foreground font-medium">♚ Чёрные: {game.headers.Black ?? 'Чёрные'}</span></span>
+            <span className="truncate"><span className="text-foreground font-medium">♚ Белые: {game.headers.White ?? 'Белые'}</span> <span className="text-muted-foreground">·</span> <span className="text-foreground font-medium">♔ Чёрные: {game.headers.Black ?? 'Чёрные'}</span></span>
           </span>
           <div className="flex items-center gap-2"><button type="button" onClick={showThreat} title="Показать угрозу соперника" className={cn("rounded p-0.5", threatArrow ? "text-amber-400" : "text-muted-foreground")}><Crosshair className={cn("size-4", threatLoading && "animate-spin")}/></button><button type="button" onClick={()=>setFocusBoard(f=>!f)} title="Режим фокуса" className="text-muted-foreground">{focusBoard?<Minimize2 className="size-4"/>:<Maximize2 className="size-4"/>}</button><button type="button" onClick={()=>setSoundOn(s=>!s)} title="Звук" className="text-muted-foreground">{soundOn?<Volume2 className="size-4"/>:<VolumeX className="size-4"/>}</button><span className="font-mono text-accent">{formatScore(score)}</span></div>
         </div>
